@@ -150,9 +150,9 @@ SELECT
     DATE_DIFF('day', b.last_purchase, ref.ref_date) AS recency_days,
     b.frequency,
     ROUND(b.monetary, 2)                            AS monetary,
-    NTILE(5) OVER (ORDER BY DATE_DIFF('day', b.last_purchase, ref.ref_date) DESC) AS r_score,
+    NTILE(5) OVER (ORDER BY DATE_DIFF('day', b.last_purchase, ref.ref_date) DESC, b.customer_unique_id) AS r_score,
     CASE WHEN b.frequency >= 3 THEN 5 WHEN b.frequency = 2 THEN 4 ELSE 1 END       AS f_score,
-    NTILE(5) OVER (ORDER BY b.monetary)                                            AS m_score
+    NTILE(5) OVER (ORDER BY b.monetary, b.customer_unique_id)                                          AS m_score
 FROM base b, ref;
 
 CREATE OR REPLACE TABLE customer_segments AS

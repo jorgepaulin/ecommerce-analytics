@@ -3,7 +3,7 @@
 > Proyecto de portafolio de business analytics con datos reales de ~99,000 pedidos del marketplace brasileño Olist (2016–2018).
 > Recorre el ciclo completo: diagnóstico y ETL, dashboard, pronóstico de demanda y optimización de inventario.
 
-**Estado:** en construcción · Semana 2 de 8 (diagnóstico y ETL listos)
+**Estado:** en construcción · Semana 3 de 8 (análisis exploratorio listo; dashboard en construcción)
 
 | Entregable | Link |
 | --- | --- |

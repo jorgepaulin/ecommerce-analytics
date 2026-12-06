@@ -20,6 +20,8 @@ EXPORT_TABLES = [
     "fct_orders",
     "fct_order_items",
     "customer_segments",
+    "tableau_pedidos",
+    "tableau_articulos",
 ]
 
 

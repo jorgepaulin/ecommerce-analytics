@@ -1,0 +1,26 @@
+# Datos: no se versionan (se descargan con src/download_data.py)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.duckdb
+*.duckdb.wal
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Quarto
+/_site/
+/.quarto/
+
+# Credenciales
+kaggle.json
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db

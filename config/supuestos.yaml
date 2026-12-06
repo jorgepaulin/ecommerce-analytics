@@ -1,0 +1,33 @@
+# Supuestos de negocio del proyecto.
+# El dataset de Olist no trae costos, márgenes ni inventario, así que se declaran aquí
+# y se someten a análisis de sensibilidad (±25%) en la parte prescriptiva.
+
+periodo_analisis:
+  # 2016 y septiembre-octubre 2018 tienen muy pocos pedidos; se excluyen del pronóstico.
+  inicio: "2017-01-01"
+  fin: "2018-08-31"
+
+moneda: BRL
+
+margen_bruto:
+  # Margen bruto como % del precio de venta.
+  default: 0.40
+  por_categoria: {}   # se completa en la semana 6, p. ej. electronics: 0.25
+
+inventario:
+  costo_anual_mantener: 0.22     # % del costo del producto por año
+  costo_fijo_por_pedido: 150     # BRL por orden de compra al proveedor
+  lead_time_semanas: 2           # tiempo de reabastecimiento
+  nivel_servicio_objetivo: 0.95  # probabilidad de no quedarse sin producto
+
+presupuesto:
+  compra_mensual: 500000         # BRL disponibles para comprar inventario
+  volumen_bodega_m3: 800         # capacidad de almacén
+
+simulacion:
+  escenarios: 10000
+  horizonte_semanas: 52
+  semilla: 42
+
+sensibilidad:
+  variacion: 0.25

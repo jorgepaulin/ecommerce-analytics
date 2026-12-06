@@ -3,7 +3,7 @@
 > Proyecto de portafolio de business analytics con datos reales de ~99,000 pedidos del marketplace brasileño Olist (2016–2018).
 > Recorre el ciclo completo: diagnóstico y ETL, dashboard, pronóstico de demanda y optimización de inventario.
 
-**Estado:** en construcción · Semana 1 de 8 (preparación)
+**Estado:** en construcción · Semana 2 de 8 (diagnóstico y ETL listos)
 
 | Entregable | Link |
 | --- | --- |
@@ -24,6 +24,14 @@ con los grandes marketplaces de Brasil, así que sus datos son un buen laborator
 | ¿Qué categorías, regiones y clientes generan el ingreso, y dónde se pierde? | Descriptiva | SQL (DuckDB), modelo estrella, RFM, Tableau |
 | ¿Cuánto se venderá por categoría en las próximas semanas? | Predictiva | Holt-Winters, SARIMA, Prophet, LightGBM; clasificador de reseñas (KNN, árbol, RF, XGBoost) |
 | ¿Cuánto inventario comprar y cómo repartir el presupuesto? | Prescriptiva | Simulación Monte Carlo, programación lineal (PuLP) |
+
+## Primeros hallazgos
+
+- **Los retrasos destruyen la calificación:** 63% de los pedidos que llegan tarde reciben 1 o 2 estrellas, contra 9.5% de los que llegan a tiempo.
+- **Casi nadie vuelve a comprar:** solo 3% de los clientes compró más de una vez.
+- **Black Friday:** noviembre 2017 tuvo 63% más pedidos que octubre.
+
+Detalle en [`notebooks/01_diagnostico_calidad.ipynb`](notebooks/01_diagnostico_calidad.ipynb) y [`notebooks/02_etl_modelo_datos.ipynb`](notebooks/02_etl_modelo_datos.ipynb).
 
 ## Estructura
 
@@ -48,6 +56,9 @@ pip install -r requirements.txt
 
 # Requiere credenciales de Kaggle (Kaggle > Settings > API > Create New Token)
 python -m src.download_data
+
+# Construye el modelo de datos y exporta las tablas limpias
+python -m src.etl
 ```
 
 ## Datos

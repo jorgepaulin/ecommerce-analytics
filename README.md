@@ -3,12 +3,12 @@
 > Proyecto de portafolio de business analytics con datos reales de ~99,000 pedidos del marketplace brasileño Olist (2016–2018).
 > Recorre el ciclo completo: diagnóstico y ETL, dashboard, pronóstico de demanda y optimización de inventario.
 
-**Estado:** en construcción · Semana 4 de 8 (dashboard terminado; pronóstico y clasificador listos)
+**Estado:** en construcción · Semana 4 de 8 (dashboard publicado; pronóstico y clasificador listos)
 
 | Entregable | Link |
 | --- | --- |
 | Página del proyecto | _próximamente_ |
-| Dashboard (Tableau Public) | _próximamente_ |
+| Dashboard (Tableau Public) | [Ver dashboard](https://public.tableau.com/app/profile/jorge.paulin1221/viz/dashboard_ecommerce_1/DASHBOARD) |
 | Presentación de insights (PDF) | _próximamente_ |
 
 ## El problema de negocio

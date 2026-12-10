@@ -1,6 +1,6 @@
 # Dashboard (Tableau Public)
 
-**Link:** _pendiente de publicar_
+**Link:** [Tableau Public](https://public.tableau.com/app/profile/jorge.paulin1221/viz/dashboard_ecommerce_1/DASHBOARD)
 
 Cuatro vistas, recorridas como Historia:
 

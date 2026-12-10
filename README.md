@@ -3,7 +3,7 @@
 > Proyecto de portafolio de business analytics con datos reales de ~99,000 pedidos del marketplace brasileño Olist (2016–2018).
 > Recorre el ciclo completo: diagnóstico y ETL, dashboard, pronóstico de demanda y optimización de inventario.
 
-**Estado:** en construcción · Semana 3 de 8 (análisis exploratorio listo; dashboard en construcción)
+**Estado:** en construcción · Semana 4 de 8 (dashboard terminado; pronóstico y clasificador listos)
 
 | Entregable | Link |
 | --- | --- |
@@ -30,8 +30,10 @@ con los grandes marketplaces de Brasil, así que sus datos son un buen laborator
 - **Los retrasos destruyen la calificación:** 63% de los pedidos que llegan tarde reciben 1 o 2 estrellas, contra 9.5% de los que llegan a tiempo.
 - **Casi nadie vuelve a comprar:** solo 3% de los clientes compró más de una vez.
 - **Black Friday:** noviembre 2017 tuvo 63% más pedidos que octubre.
+- **Pronóstico:** de 5 modelos, SARIMA gana con 24% de error a 8 semanas, pero un promedio simple de 4 semanas queda casi igual: con menos de 2 años de historia, la complejidad aporta poco.
+- **Malas reseñas:** revisando el 10% de pedidos más riesgosos se detecta el 38% de las reseñas de 1 o 2 estrellas.
 
-Detalle en [`notebooks/01_diagnostico_calidad.ipynb`](notebooks/01_diagnostico_calidad.ipynb) y [`notebooks/02_etl_modelo_datos.ipynb`](notebooks/02_etl_modelo_datos.ipynb).
+Notebooks: [01 diagnóstico](notebooks/01_diagnostico_calidad.ipynb) · [02 ETL](notebooks/02_etl_modelo_datos.ipynb) · [03 exploratorio](notebooks/03_eda_clientes_rfm.ipynb) · [04 pronóstico](notebooks/04_pronostico_demanda.ipynb) · [05 clasificador](notebooks/05_clasificador_resenas.ipynb)
 
 ## Estructura
 

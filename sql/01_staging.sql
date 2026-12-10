@@ -1,6 +1,6 @@
 -- 01_staging.sql
--- Capa de staging: lee los CSV originales con tipos explícitos y nombres limpios.
--- {raw} se reemplaza por la carpeta data/raw desde src/etl.py.
+-- Staging layer: reads the original CSV files with explicit types and clean column names.
+-- {raw} is replaced with the data/raw folder by src/etl.py.
 
 CREATE OR REPLACE VIEW stg_orders AS
 SELECT

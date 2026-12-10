@@ -1,4 +1,4 @@
-"""Rutas del proyecto y carga de supuestos."""
+"""Project paths and assumption loading."""
 from pathlib import Path
 
 import yaml
@@ -22,6 +22,6 @@ RAW_FILES = {
 
 
 def load_assumptions() -> dict:
-    """Lee config/supuestos.yaml."""
-    with open(ROOT / "config" / "supuestos.yaml", encoding="utf-8") as f:
+    """Read config/assumptions.yaml."""
+    with open(ROOT / "config" / "assumptions.yaml", encoding="utf-8") as f:
         return yaml.safe_load(f)

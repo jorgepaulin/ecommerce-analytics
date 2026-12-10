@@ -1,11 +1,11 @@
-"""Descarga el dataset de Olist desde Kaggle a data/raw/.
+"""Download the Olist dataset from Kaggle into data/raw/.
 
-Uso:
+Usage:
     python -m src.download_data
 
-Requiere una cuenta de Kaggle y credenciales configuradas:
-  - kaggle.json en ~/.kaggle/ (Kaggle > Settings > API > Create New Token), o
-  - variables de entorno KAGGLE_USERNAME y KAGGLE_KEY.
+Requires a Kaggle account and configured credentials:
+  - kaggle.json in ~/.kaggle/ (Kaggle > Settings > API > Create New Token), or
+  - the KAGGLE_USERNAME and KAGGLE_KEY environment variables.
 """
 import shutil
 from pathlib import Path
@@ -23,11 +23,11 @@ def main() -> None:
     for name in RAW_FILES.values():
         src = cache_dir / name
         if not src.exists():
-            print(f"Falta en la descarga: {name}")
+            print(f"Missing from download: {name}")
             continue
         shutil.copy2(src, DATA_RAW / name)
         print(f"OK  {name}")
-    print(f"Datos en {DATA_RAW}")
+    print(f"Data saved to {DATA_RAW}")
 
 
 if __name__ == "__main__":

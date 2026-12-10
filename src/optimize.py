@@ -1,7 +1,7 @@
-"""Optimización prescriptiva de inventario.
+"""Prescriptive inventory optimization.
 
-2A. Política (s, Q) por categoría con simulación Monte Carlo: cuándo pedir (punto de reorden s) y cuánto (Q).
-2B. Reparto de un presupuesto de compra mensual entre categorías con programación lineal estocástica.
+2A. (s, Q) policy per category with Monte Carlo simulation: when to order (reorder point s) and how much (Q).
+2B. Allocation of a monthly purchase budget across categories with stochastic linear programming.
 """
 import duckdb
 import numpy as np
@@ -13,9 +13,9 @@ from scipy.stats import norm
 from src.config import DATA_PROCESSED, load_assumptions
 
 
-# ---------------------------------------------------------------- insumos
+# ---------------------------------------------------------------- inputs
 def load_inputs(a: dict | None = None) -> pd.DataFrame:
-    """Una fila por categoría: precio, margen, costo, volumen, demanda semanal pronosticada y su incertidumbre."""
+    """One row per category: price, margin, cost, volume, forecast weekly demand and its uncertainty."""
     a = a or load_assumptions()
     fc = pd.read_csv(DATA_PROCESSED / "forecast_weekly.csv")
     demand = fc.groupby("category").agg(mu_week=("forecast_units", "mean"), sd_week=("error_sd", "first"))
@@ -27,24 +27,24 @@ def load_inputs(a: dict | None = None) -> pd.DataFrame:
         GROUP BY 1
     """).df().set_index("category")
     df = demand.join(prod)
-    margins = a["margen_bruto"]["por_categoria"] or {}
-    df["margin"] = [margins.get(c, a["margen_bruto"]["default"]) for c in df.index]
+    margins = a["gross_margin"]["by_category"] or {}
+    df["margin"] = [margins.get(c, a["gross_margin"]["default"]) for c in df.index]
     df["unit_cost"] = df["price"] * (1 - df["margin"])
     df["unit_margin"] = df["price"] * df["margin"]
-    df["holding_week"] = df["unit_cost"] * a["inventario"]["costo_anual_mantener"] / 52
+    df["holding_week"] = df["unit_cost"] * a["inventory"]["annual_holding_cost"] / 52
     return df.sort_values("mu_week", ascending=False)
 
 
 # ---------------------------------------------------------------- 2A. Monte Carlo (s, Q)
 def simulate_policy(mu, sd, s, Q, unit_margin, holding_week, order_cost, lead_time=2,
                     weeks=52, n=2000, seed=42):
-    """Simula `n` años de 52 semanas con demanda Normal(mu, sd) truncada en 0 y ventas perdidas.
-    Política: al cierre de cada semana, si la posición de inventario (a mano + en camino) <= s, se piden Q unidades,
-    que llegan `lead_time` semanas después. Devuelve promedios por año."""
+    """Simulate `n` years of 52 weeks with Normal(mu, sd) demand truncated at 0 and lost sales.
+    Policy: at the end of each week, if the inventory position (on hand + on order) <= s, order Q units,
+    which arrive `lead_time` weeks later. Returns per-year averages."""
     rng = np.random.default_rng(seed)
     demand = np.maximum(rng.normal(mu, sd, size=(n, weeks)), 0).round()
-    on_hand = np.full(n, s + Q / 2)           # arranque en un nivel típico
-    pipeline = np.zeros((n, lead_time + 1))   # pedidos por llegar, por semanas restantes
+    on_hand = np.full(n, s + Q / 2)           # start at a typical level
+    pipeline = np.zeros((n, lead_time + 1))   # open orders, by weeks until arrival
     sold_total = np.zeros(n); demand_total = demand.sum(axis=1)
     inv_total = np.zeros(n); orders = np.zeros(n)
     for t in range(weeks):
@@ -64,7 +64,7 @@ def simulate_policy(mu, sd, s, Q, unit_margin, holding_week, order_cost, lead_ti
 
 
 def classic_policy(mu, sd, holding_week, order_cost, lead_time=2, service=0.95):
-    """Referencia de libro de texto: EOQ y punto de reorden con stock de seguridad."""
+    """Textbook benchmark: EOQ and a reorder point with safety stock."""
     annual = mu * 52
     eoq = np.sqrt(2 * annual * order_cost / (holding_week * 52))
     s = mu * lead_time + norm.ppf(service) * sd * np.sqrt(lead_time)
@@ -73,8 +73,8 @@ def classic_policy(mu, sd, holding_week, order_cost, lead_time=2, service=0.95):
 
 def optimize_policies(inputs: pd.DataFrame, a: dict | None = None, n: int = 2000, grid: int = 12) -> pd.DataFrame:
     a = a or load_assumptions()
-    L = a["inventario"]["lead_time_semanas"]; K = a["inventario"]["costo_fijo_por_pedido"]
-    svc = a["inventario"]["nivel_servicio_objetivo"]
+    L = a["inventory"]["lead_time_weeks"]; K = a["inventory"]["order_cost"]
+    svc = a["inventory"]["target_service_level"]
     rows = []
     for cat, r in inputs.iterrows():
         s_classic, q_classic = classic_policy(r.mu_week, r.sd_week, r.holding_week, K, L, svc)
@@ -96,15 +96,15 @@ def optimize_policies(inputs: pd.DataFrame, a: dict | None = None, n: int = 2000
     return pd.DataFrame(rows).set_index("category")
 
 
-# ---------------------------------------------------------------- 2B. LP de presupuesto
+# ---------------------------------------------------------------- 2B. Budget LP
 def budget_lp(inputs: pd.DataFrame, budget: float, volume_m3: float, weeks: int = 4,
               n_scen: int = 300, holding_rate_year: float = 0.22, seed: int = 7):
-    """Programa lineal estocástico (aproximación por escenarios), resuelto con HiGHS (scipy).
-    Variables: x_c unidades a comprar por categoría; y_cs unidades vendidas en el escenario s.
-    max  (1/S) Σ_s Σ_c margen_c · y_cs  −  Σ_c costo_mantener_c · x_c
-    s.a. y_cs ≤ x_c,  0 ≤ y_cs ≤ demanda_cs,  Σ costo_c · x_c ≤ presupuesto,  Σ volumen_c · x_c ≤ bodega.
-    Devuelve la asignación, el margen esperado, los precios sombra (BRL de margen por unidad extra de recurso)
-    y el estado del solver."""
+    """Stochastic linear program (sample average approximation), solved with HiGHS (scipy).
+    Variables: x_c units to buy per category; y_cs units sold in scenario s.
+    max  (1/S) Σ_s Σ_c margin_c · y_cs  −  Σ_c holding_c · x_c
+    s.t. y_cs ≤ x_c,  0 ≤ y_cs ≤ demand_cs,  Σ cost_c · x_c ≤ budget,  Σ volume_c · x_c ≤ warehouse.
+    Returns the allocation, the expected margin, the shadow prices (BRL of margin per extra unit of resource)
+    and the solver status."""
     rng = np.random.default_rng(seed)
     cats = list(inputs.index); C, S = len(cats), n_scen
     D = np.vstack([np.maximum(rng.normal(inputs.loc[c, "mu_week"] * weeks,
@@ -114,8 +114,8 @@ def budget_lp(inputs: pd.DataFrame, budget: float, volume_m3: float, weeks: int 
     vol = inputs["volume_m3"].fillna(0).values
     hold = cost * holding_rate_year * weeks / 52
 
-    # vector de variables: [x_0..x_{C-1}, y_00..y_0(S-1), y_10, ...]
-    obj = np.concatenate([hold, -(np.repeat(margin, S) / S)])         # linprog minimiza
+    # variable vector: [x_0..x_{C-1}, y_00..y_0(S-1), y_10, ...]
+    obj = np.concatenate([hold, -(np.repeat(margin, S) / S)])         # linprog minimizes
     rows, cols, vals = [], [], []
     for c in range(C):                                                 # y_cs - x_c <= 0
         for s_ in range(S):
@@ -141,7 +141,7 @@ def budget_lp(inputs: pd.DataFrame, budget: float, volume_m3: float, weeks: int 
 
 def evaluate_allocation(inputs: pd.DataFrame, units: pd.Series, weeks: int = 4, n_scen: int = 5000,
                         holding_rate_year: float = 0.22, seed: int = 99) -> float:
-    """Margen esperado de cualquier asignación, evaluado en escenarios nuevos (fuera de muestra)."""
+    """Expected margin of any allocation, evaluated on fresh (out-of-sample) scenarios."""
     rng = np.random.default_rng(seed)
     total = 0.0
     for c in inputs.index:
@@ -152,7 +152,7 @@ def evaluate_allocation(inputs: pd.DataFrame, units: pd.Series, weeks: int = 4, 
 
 
 def naive_allocation(inputs: pd.DataFrame, budget: float, volume_m3: float, weeks: int = 4):
-    """Lo que haría una PYME sin modelo: repartir el presupuesto en proporción a las ventas esperadas."""
+    """What an SME without a model would do: split the budget in proportion to expected sales."""
     need = inputs["mu_week"] * weeks
     scale = min(budget / (need * inputs["unit_cost"]).sum(), volume_m3 / (need * inputs["volume_m3"]).sum(), 1)
     return need * scale

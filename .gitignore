@@ -1,4 +1,4 @@
-# Datos: no se versionan (se descargan con src/download_data.py)
+# Data: not versioned (downloaded with src/download_data.py)
 data/raw/*
 data/processed/*
 !data/raw/.gitkeep
@@ -13,14 +13,10 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 
-# Quarto
-/_site/
-/.quarto/
-
-# Credenciales
+# Credentials
 kaggle.json
 .env
 
-# Sistema
+# OS files
 .DS_Store
 Thumbs.db

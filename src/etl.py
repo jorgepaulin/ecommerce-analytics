@@ -1,6 +1,6 @@
-"""ETL del proyecto: CSV de Olist -> modelo estrella en DuckDB -> archivos para Tableau y modelos.
+"""Project ETL: Olist CSV files -> star schema in DuckDB -> files for Tableau and the models.
 
-Uso:
+Usage:
     python -m src.etl
 """
 from pathlib import Path
@@ -11,7 +11,7 @@ from src.config import DATA_PROCESSED, DATA_RAW, ROOT, SQL_DIR
 
 DB_PATH = DATA_PROCESSED / "olist.duckdb"
 
-# Tablas que se exportan para Tableau (CSV) y para los notebooks (Parquet).
+# Tables exported for Tableau (CSV) and for the notebooks (Parquet).
 EXPORT_TABLES = [
     "dim_customer",
     "dim_product",
@@ -20,8 +20,8 @@ EXPORT_TABLES = [
     "fct_orders",
     "fct_order_items",
     "customer_segments",
-    "tableau_pedidos",
-    "tableau_articulos",
+    "tableau_orders",
+    "tableau_items",
 ]
 
 
@@ -32,7 +32,7 @@ def run_sql_file(con: duckdb.DuckDBPyConnection, path: Path, raw_dir: Path) -> N
 
 def build(raw_dir: Path = DATA_RAW, out_dir: Path = DATA_PROCESSED,
           db_path: Path | None = DB_PATH) -> duckdb.DuckDBPyConnection:
-    """Construye el modelo y devuelve la conexión abierta."""
+    """Build the model and return the open connection."""
     out_dir.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(db_path) if db_path else ":memory:")
     for sql_file in sorted(SQL_DIR.glob("*.sql")):
@@ -51,8 +51,8 @@ def main() -> None:
     export(con)
     for table in EXPORT_TABLES:
         n = con.sql(f"SELECT COUNT(*) FROM {table}").fetchall()[0][0]
-        print(f"{table:<20} {n:>8,} filas")
-    print(f"Listo: {DATA_PROCESSED.relative_to(ROOT)}")
+        print(f"{table:<20} {n:>8,} rows")
+    print(f"Done: {DATA_PROCESSED.relative_to(ROOT)}")
     con.close()
 
 

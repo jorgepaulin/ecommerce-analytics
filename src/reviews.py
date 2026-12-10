@@ -1,17 +1,17 @@
-"""Clasificador de reseñas negativas (1 o 2 estrellas) con información disponible al momento de la entrega."""
+"""Classifier for negative reviews (1 or 2 stars) using only information available at delivery time."""
 import duckdb
 import numpy as np
 import pandas as pd
 
 from src.config import DATA_PROCESSED
 
-SPLIT_DATE = "2018-04-01"   # entrena con compras anteriores, prueba con las posteriores
+SPLIT_DATE = "2018-04-01"   # train on earlier purchases, test on later ones
 
 NUMERIC = ["delivery_days", "delay_days", "days_to_ship", "n_items", "items_value", "freight_value",
            "freight_ratio", "installments", "n_sellers", "photos_qty", "is_interstate", "is_late"]
 CATEGORICAL = ["main_payment_type", "customer_region", "main_category"]
 
-REGION = {  # regiones de Brasil por estado
+REGION = {  # Brazilian regions by state
     **dict.fromkeys(["SP", "RJ", "MG", "ES"], "Southeast"),
     **dict.fromkeys(["PR", "SC", "RS"], "South"),
     **dict.fromkeys(["DF", "GO", "MT", "MS"], "Center-West"),
@@ -97,7 +97,7 @@ def evaluate(models: dict, train: pd.DataFrame, test: pd.DataFrame, target: str 
         model.fit(X_tr, y_tr)
         p = model.predict_proba(X_te)[:, 1]
         probs[name] = p
-        thr = np.quantile(p, 1 - y_te.mean())          # marca como riesgo la misma proporción que la tasa real
+        thr = np.quantile(p, 1 - y_te.mean())          # flag the same share of orders as the real negative rate
         rows.append({"model": name, "ROC-AUC": roc_auc_score(y_te, p),
                      "PR-AUC": average_precision_score(y_te, p),
                      "F1": f1_score(y_te, (p >= thr).astype(int))})

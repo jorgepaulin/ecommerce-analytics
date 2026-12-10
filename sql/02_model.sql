@@ -1,9 +1,9 @@
 -- 02_model.sql
--- Modelo estrella: dimensiones de cliente, producto, vendedor y fecha;
--- hechos a nivel línea de pedido y a nivel pedido; RFM por cliente.
--- Cada regla de limpieza está comentada con [Rn] y se documenta en notebooks/01.
+-- Star schema: customer, product, seller and date dimensions;
+-- facts at the order-line and order level; RFM per customer.
+-- Each cleaning rule is tagged [Rn] and documented in notebooks/01.
 
--- [R1] Reseñas: 555 pedidos tienen más de una reseña. Se conserva la más reciente.
+-- [R1] Reviews: 555 orders have more than one review. Keep the most recent one.
 CREATE OR REPLACE TABLE int_reviews AS
 SELECT order_id, review_score, review_created_at,
        review_comment_message IS NOT NULL AS has_comment
@@ -11,7 +11,7 @@ FROM stg_reviews
 QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id
                            ORDER BY review_answered_at DESC, review_created_at DESC) = 1;
 
--- [R2] Pagos: se agregan por pedido (un pedido puede pagarse con varios métodos).
+-- [R2] Payments: aggregated per order (an order can be paid with several methods).
 CREATE OR REPLACE TABLE int_payments AS
 SELECT
     order_id,
@@ -22,9 +22,9 @@ SELECT
 FROM stg_payments
 GROUP BY order_id;
 
--- ---------- Dimensiones ----------
+-- ---------- Dimensions ----------
 
--- [R3] Cliente: customer_id cambia en cada pedido; la persona real es customer_unique_id.
+-- [R3] Customer: customer_id changes with every order; the real person is customer_unique_id.
 CREATE OR REPLACE TABLE dim_customer AS
 SELECT
     customer_unique_id,
@@ -34,13 +34,13 @@ SELECT
 FROM stg_customers
 GROUP BY customer_unique_id;
 
--- [R4] Producto: 610 productos sin categoría -> 'sin_categoria'.
--- [R5] Dos categorías sin traducción al inglés -> se traducen a mano.
--- [R6] 2 productos sin peso/medidas -> volumen nulo (se excluyen de la optimización por volumen).
+-- [R4] Product: 610 products without a category -> 'uncategorized'.
+-- [R5] Two categories without an English translation -> translated by hand.
+-- [R6] 2 products without weight/dimensions -> null volume (excluded from the volume optimization).
 CREATE OR REPLACE TABLE dim_product AS
 SELECT
     p.product_id,
-    COALESCE(p.product_category_name, 'sin_categoria') AS category_pt,
+    COALESCE(p.product_category_name, 'uncategorized') AS category_pt,
     COALESCE(
         t.product_category_name_english,
         CASE p.product_category_name
@@ -68,11 +68,11 @@ SELECT
     ISODOW(d) >= 6                    AS is_weekend
 FROM RANGE(TIMESTAMP '2016-09-01', TIMESTAMP '2018-11-01', INTERVAL 1 DAY) r(d);
 
--- ---------- Hechos ----------
+-- ---------- Facts ----------
 
--- [R7] Métricas de entrega solo para pedidos 'delivered' con fecha de entrega (8 no la tienen).
--- [R8] 166 pedidos con fecha de envío anterior a la compra: el tiempo de envío se marca nulo.
--- [R9] 775 pedidos sin artículos (casi todos cancelados o no disponibles) no aparecen en los hechos por línea.
+-- [R7] Delivery metrics only for 'delivered' orders with a delivery date (8 have none).
+-- [R8] 166 orders shipped before they were purchased: shipping time is set to null.
+-- [R9] 775 orders without items (almost all canceled or unavailable) do not appear in the order-line facts.
 CREATE OR REPLACE TABLE fct_orders AS
 SELECT
     o.order_id,
@@ -133,8 +133,8 @@ JOIN fct_orders o  USING (order_id)
 JOIN dim_product p USING (product_id)
 JOIN dim_seller s  USING (seller_id);
 
--- ---------- RFM por cliente ----------
--- [R10] Solo pedidos no cancelados. Fecha de referencia: día siguiente a la última compra.
+-- ---------- RFM per customer ----------
+-- [R10] Non-canceled orders only. Reference date: the day after the last purchase.
 CREATE OR REPLACE TABLE customer_rfm AS
 WITH base AS (
     SELECT customer_unique_id,
@@ -158,12 +158,12 @@ FROM base b, ref;
 CREATE OR REPLACE TABLE customer_segments AS
 SELECT *,
     CASE
-        WHEN f_score >= 4 AND r_score >= 4                 THEN 'Leales'
-        WHEN f_score >= 4                                  THEN 'Leales en riesgo'
-        WHEN r_score >= 4 AND m_score >= 4                 THEN 'Nuevos de alto valor'
-        WHEN r_score >= 4                                  THEN 'Nuevos'
-        WHEN r_score <= 2 AND m_score >= 4                 THEN 'Alto valor perdidos'
-        WHEN r_score <= 2                                  THEN 'Perdidos'
-        ELSE 'Ocasionales'
+        WHEN f_score >= 4 AND r_score >= 4                 THEN 'Loyal'
+        WHEN f_score >= 4                                  THEN 'Loyal at risk'
+        WHEN r_score >= 4 AND m_score >= 4                 THEN 'High-value new'
+        WHEN r_score >= 4                                  THEN 'New'
+        WHEN r_score <= 2 AND m_score >= 4                 THEN 'High-value lost'
+        WHEN r_score <= 2                                  THEN 'Lost'
+        ELSE 'Occasional'
     END AS segment
 FROM customer_rfm;

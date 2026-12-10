@@ -1,6 +1,6 @@
-"""Pronóstico de demanda semanal por categoría: datos, modelos y backtesting.
+"""Weekly demand forecast by category: data, models and backtesting.
 
-Todos los modelos comparten la misma firma: fit_predict(train: pd.Series, horizon: int) -> np.ndarray
+Every model shares the same signature: fit_predict(train: pd.Series, horizon: int) -> np.ndarray
 """
 import logging
 import warnings
@@ -11,8 +11,8 @@ import pandas as pd
 
 from src.config import DATA_PROCESSED
 
-START_WEEK = "2017-01-02"   # primera semana completa con volumen estable
-END_WEEK = "2018-08-13"     # última semana completa (las siguientes están truncadas)
+START_WEEK = "2017-01-02"   # first full week with stable volume
+END_WEEK = "2018-08-13"     # last full week (later weeks are truncated)
 TOP_N = 10
 
 warnings.filterwarnings("ignore")
@@ -20,9 +20,9 @@ logging.getLogger("prophet").setLevel(logging.ERROR)
 logging.getLogger("cmdstanpy").setLevel(logging.ERROR)
 
 
-# ---------------------------------------------------------------- datos
+# ---------------------------------------------------------------- data
 def weekly_units(top_n: int = TOP_N) -> pd.DataFrame:
-    """Unidades vendidas por semana (lunes) y categoría, formato ancho."""
+    """Units sold per week (starting Monday) and category, in wide format."""
     con = duckdb.connect()
     df = con.sql(f"""
         WITH items AS (
@@ -43,21 +43,21 @@ def weekly_units(top_n: int = TOP_N) -> pd.DataFrame:
     return wide[wide.sum().sort_values(ascending=False).index]
 
 
-# ---------------------------------------------------------------- modelos
+# ---------------------------------------------------------------- models
 def naive(train: pd.Series, horizon: int) -> np.ndarray:
-    """Línea base: la próxima semana será igual al promedio de las últimas 4."""
+    """Baseline: next week will equal the average of the last 4."""
     return np.repeat(train.iloc[-4:].mean(), horizon)
 
 
 def holt_winters(train: pd.Series, horizon: int) -> np.ndarray:
-    """Suavizamiento exponencial con tendencia amortiguada (sin estacionalidad anual: hay < 2 años)."""
+    """Exponential smoothing with a damped trend (no yearly seasonality: there are < 2 years of data)."""
     from statsmodels.tsa.holtwinters import ExponentialSmoothing
     model = ExponentialSmoothing(train, trend="add", damped_trend=True).fit()
     return np.clip(model.forecast(horizon).values, 0, None)
 
 
 def sarima(train: pd.Series, horizon: int) -> np.ndarray:
-    """ARIMA(1,1,1) con estacionalidad mensual aproximada (4 semanas)."""
+    """ARIMA(1,1,1) with approximate monthly seasonality (4 weeks)."""
     from statsmodels.tsa.statespace.sarimax import SARIMAX
     model = SARIMAX(train, order=(1, 1, 1), seasonal_order=(1, 0, 0, 4),
                     enforce_stationarity=False, enforce_invertibility=False).fit(disp=False)
@@ -66,13 +66,13 @@ def sarima(train: pd.Series, horizon: int) -> np.ndarray:
 
 BLACK_FRIDAY = pd.DataFrame({
     "holiday": "black_friday",
-    "ds": pd.to_datetime(["2017-11-20", "2018-11-19"]),  # semanas de Black Friday
+    "ds": pd.to_datetime(["2017-11-20", "2018-11-19"]),  # Black Friday weeks
     "lower_window": 0, "upper_window": 0,
 })
 
 
 def prophet(train: pd.Series, horizon: int) -> np.ndarray:
-    """Prophet con Black Friday como evento especial."""
+    """Prophet with Black Friday as a special event."""
     from prophet import Prophet
     logging.getLogger("cmdstanpy").setLevel(logging.ERROR)
     m = Prophet(weekly_seasonality=False, daily_seasonality=False, yearly_seasonality=False,
@@ -99,7 +99,7 @@ FEATURES = ["lag_1", "lag_2", "lag_3", "lag_4", "lag_8", "roll_4",
 
 
 def lightgbm_global(train_wide: pd.DataFrame, horizon: int) -> pd.DataFrame:
-    """Un solo modelo LightGBM para todas las categorías, pronóstico recursivo semana a semana."""
+    """A single LightGBM model for all categories, forecasting recursively one week at a time."""
     import lightgbm as lgb
     long = train_wide.reset_index(names="week").melt(id_vars="week", var_name="category", value_name="units")
     long["category"] = pd.Categorical(long["category"], categories=train_wide.columns)
@@ -127,14 +127,14 @@ SERIES_MODELS = {"Naive (4-week avg)": naive, "Holt-Winters": holt_winters,
                  "SARIMA": sarima, "Prophet": prophet}
 
 
-# ---------------------------------------------------------------- evaluación
+# ---------------------------------------------------------------- evaluation
 def wape(actual: np.ndarray, pred: np.ndarray) -> float:
-    """Error porcentual absoluto ponderado: suma |error| / suma real."""
+    """Weighted absolute percentage error: sum of |error| / sum of actuals."""
     return float(np.abs(actual - pred).sum() / np.abs(actual).sum())
 
 
 def backtest(wide: pd.DataFrame, horizon: int = 8, folds: int = 3) -> pd.DataFrame:
-    """Backtesting con origen móvil: entrena con el pasado y predice las siguientes `horizon` semanas."""
+    """Rolling-origin backtest: train on the past and predict the next `horizon` weeks."""
     rows = []
     n = len(wide)
     for k in range(folds, 0, -1):
@@ -153,7 +153,7 @@ def backtest(wide: pd.DataFrame, horizon: int = 8, folds: int = 3) -> pd.DataFra
 
 
 def summarize(results: pd.DataFrame) -> pd.DataFrame:
-    """WAPE total por modelo (todas las categorías y folds juntos)."""
+    """Overall WAPE per model (all categories and folds pooled)."""
     def agg(g):
         a = np.concatenate(g["actual"].values)
         p = np.concatenate(g["pred"].values)
@@ -162,8 +162,8 @@ def summarize(results: pd.DataFrame) -> pd.DataFrame:
 
 
 def final_forecast(wide: pd.DataFrame, results: pd.DataFrame, model: str, horizon: int = 8) -> pd.DataFrame:
-    """Pronóstico de las próximas semanas con el modelo ganador, más la desviación del error por categoría
-    (del backtesting), que la simulación Monte Carlo usa como incertidumbre."""
+    """Forecast the coming weeks with the winning model, plus the error standard deviation per category
+    (from the backtest), which the Monte Carlo simulation uses as demand uncertainty."""
     fn = SERIES_MODELS.get(model)
     rows = []
     for cat in wide.columns:

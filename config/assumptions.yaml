@@ -1,0 +1,45 @@
+# Business assumptions for the project.
+# The Olist dataset has no costs, margins or inventory, so they are declared here
+# and stress-tested with a sensitivity analysis (±25%) in the prescriptive part.
+
+analysis_period:
+  # 2016 and September–October 2018 have very few orders; they are excluded from the forecast.
+  start: "2017-01-01"
+  end: "2018-08-31"
+
+currency: BRL
+
+gross_margin:
+  # Gross margin as a share of the selling price.
+  default: 0.40
+  by_category:        # reasonable assumptions by product type (no real cost data available)
+    watches_gifts: 0.50
+    health_beauty: 0.45
+    bed_bath_table: 0.40
+    furniture_decor: 0.40
+    housewares: 0.40
+    sports_leisure: 0.35
+    garden_tools: 0.35
+    auto: 0.30
+    computers_accessories: 0.25
+    telephony: 0.25
+
+inventory:
+  annual_holding_cost: 0.22      # share of the product cost per year
+  order_cost: 150                # BRL per purchase order placed with a supplier
+  lead_time_weeks: 2             # replenishment time
+  target_service_level: 0.95     # probability of not running out of stock
+
+budget:
+  # Scale of an SME selling these 10 categories: budget and warehouse cover about 75% of the
+  # expected monthly demand, so the business has to decide what to prioritize.
+  monthly_purchase: 250000       # BRL available to buy inventory each month
+  warehouse_volume_m3: 30        # storage capacity
+
+simulation:
+  scenarios: 2000
+  horizon_weeks: 52
+  seed: 42
+
+sensitivity:
+  variation: 0.25

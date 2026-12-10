@@ -1,40 +1,40 @@
 -- 03_tableau.sql
--- Dos tablas "anchas" con nombres en español, pensadas para Tableau.
--- Se relacionan en Tableau por id_pedido.
+-- Two wide, analyst-friendly tables for Tableau.
+-- They are related in Tableau through order_id.
 
-CREATE OR REPLACE TABLE tableau_pedidos AS
+CREATE OR REPLACE TABLE tableau_orders AS
 SELECT
-    o.order_id                          AS id_pedido,
-    o.customer_unique_id                AS id_cliente,
-    o.purchase_date                     AS fecha_compra,
-    o.order_status                      AS estado,
-    o.is_canceled                       AS cancelado,
-    o.customer_state                    AS estado_cliente,
-    o.n_items                           AS articulos,
-    ROUND(o.items_value, 2)             AS venta_productos,
-    ROUND(o.freight_value, 2)           AS flete,
-    ROUND(o.payment_total, 2)           AS pagado,
-    o.main_payment_type                 AS metodo_pago,
-    o.installments                      AS meses_pago,
-    o.review_score                      AS calificacion,
-    o.review_score <= 2                 AS resena_negativa,
-    ROUND(o.delivery_days, 1)           AS dias_entrega,
-    o.delay_days                        AS dias_retraso,
-    o.is_late                           AS llego_tarde,
-    s.segment                           AS segmento_cliente,
-    s.frequency                         AS compras_del_cliente
+    o.order_id,
+    o.customer_unique_id                AS customer_id,
+    o.purchase_date,
+    o.order_status,
+    o.is_canceled,
+    o.customer_state,
+    o.n_items                           AS items,
+    ROUND(o.items_value, 2)             AS product_sales,
+    ROUND(o.freight_value, 2)           AS freight,
+    ROUND(o.payment_total, 2)           AS amount_paid,
+    o.main_payment_type                 AS payment_method,
+    o.installments,
+    o.review_score,
+    o.review_score <= 2                 AS is_negative_review,
+    ROUND(o.delivery_days, 1)           AS delivery_days,
+    o.delay_days,
+    o.is_late,
+    s.segment                           AS customer_segment,
+    s.frequency                         AS customer_orders
 FROM fct_orders o
 LEFT JOIN customer_segments s USING (customer_unique_id);
 
-CREATE OR REPLACE TABLE tableau_articulos AS
+CREATE OR REPLACE TABLE tableau_items AS
 SELECT
-    i.order_id                          AS id_pedido,
-    i.order_item_id                     AS linea,
-    i.product_id                        AS id_producto,
-    i.category                          AS categoria,
-    i.seller_id                         AS id_vendedor,
-    i.seller_state                      AS estado_vendedor,
-    i.is_interstate                     AS envio_entre_estados,
-    ROUND(i.price, 2)                   AS precio,
-    ROUND(i.freight, 2)                 AS flete_articulo
+    i.order_id,
+    i.order_item_id                     AS line,
+    i.product_id,
+    i.category,
+    i.seller_id,
+    i.seller_state,
+    i.is_interstate,
+    ROUND(i.price, 2)                   AS price,
+    ROUND(i.freight, 2)                 AS item_freight
 FROM fct_order_items i;

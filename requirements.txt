@@ -20,7 +20,6 @@ xgboost>=2.0
 shap>=0.45
 
 # Optimización
-pulp>=2.8
 scipy>=1.13
 
 # Notebooks y web

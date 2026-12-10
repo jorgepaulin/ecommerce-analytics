@@ -12,7 +12,17 @@ moneda: BRL
 margen_bruto:
   # Margen bruto como % del precio de venta.
   default: 0.40
-  por_categoria: {}   # se completa en la semana 6, p. ej. electronics: 0.25
+  por_categoria:      # supuestos razonables por tipo de producto (sin datos reales de costo)
+    watches_gifts: 0.50
+    health_beauty: 0.45
+    bed_bath_table: 0.40
+    furniture_decor: 0.40
+    housewares: 0.40
+    sports_leisure: 0.35
+    garden_tools: 0.35
+    auto: 0.30
+    computers_accessories: 0.25
+    telephony: 0.25
 
 inventario:
   costo_anual_mantener: 0.22     # % del costo del producto por año
@@ -21,11 +31,13 @@ inventario:
   nivel_servicio_objetivo: 0.95  # probabilidad de no quedarse sin producto
 
 presupuesto:
-  compra_mensual: 500000         # BRL disponibles para comprar inventario
-  volumen_bodega_m3: 800         # capacidad de almacén
+  # Escala de una PYME que vendiera estas 10 categorías: el presupuesto y la bodega alcanzan para
+  # cerca del 75% de la demanda esperada del mes, así que hay que decidir qué priorizar.
+  compra_mensual: 250000         # BRL disponibles para comprar inventario cada mes
+  volumen_bodega_m3: 30          # capacidad de almacén
 
 simulacion:
-  escenarios: 10000
+  escenarios: 2000
   horizonte_semanas: 52
   semilla: 42
 
